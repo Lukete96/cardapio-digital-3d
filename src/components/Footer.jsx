@@ -1,5 +1,5 @@
 import { Flame, Instagram, MessageCircle, Clock, MapPin } from "lucide-react";
-import { STORE } from "../data/menu";
+import { STORE, MODEL_CREDIT } from "../data/menu";
 
 export default function Footer() {
   const year = new Date().getFullYear();
@@ -88,6 +88,20 @@ export default function Footer() {
       <div className="relative border-t border-white/[0.04] py-5 text-center text-xs font-light text-ink-400">
         © {year} {STORE.name} · Cardápio digital próprio, sem taxas de marketplace
         <Flame size={11} className="ml-1.5 inline-block text-brand-500" fill="currentColor" />
+        {MODEL_CREDIT.name && (
+          <span className="mt-1 block">
+            Modelo 3D "{MODEL_CREDIT.name}" por{" "}
+            <a
+              href={MODEL_CREDIT.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline decoration-ink-600 underline-offset-2 transition-colors hover:text-ink-300"
+            >
+              {MODEL_CREDIT.author}
+            </a>{" "}
+            ({MODEL_CREDIT.license})
+          </span>
+        )}
       </div>
     </footer>
   );
