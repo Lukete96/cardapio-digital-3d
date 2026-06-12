@@ -1,4 +1,5 @@
 import { SearchX } from "lucide-react";
+import { motion } from "framer-motion";
 import { CATEGORIES } from "../data/menu";
 import ProductCard from "./ProductCard";
 
@@ -24,8 +25,14 @@ export default function Menu({ products, onSelect }) {
     <main className="mx-auto max-w-5xl px-5 pb-28">
       {sections.map((section) => (
         <section key={section.id} className="pt-9 md:pt-12">
-          {/* Cabeçalho editorial: título serif + linha que se dissolve */}
-          <div className="mb-4 flex items-baseline gap-3">
+          {/* Cabeçalho editorial: revela ao entrar na tela */}
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-50px" }}
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            className="mb-4 flex items-baseline gap-3"
+          >
             <h2 className="font-display text-[1.45rem] font-semibold tracking-tight">
               {section.label}
             </h2>
@@ -33,7 +40,7 @@ export default function Menu({ products, onSelect }) {
               {section.items.length} {section.items.length === 1 ? "item" : "itens"}
             </span>
             <div className="h-px flex-1 bg-gradient-to-r from-white/10 to-transparent" />
-          </div>
+          </motion.div>
 
           <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:gap-5 lg:grid-cols-4">
             {section.items.map((product, i) => (

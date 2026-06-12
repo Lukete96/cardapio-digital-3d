@@ -1,4 +1,5 @@
 import { Plus, Star } from "lucide-react";
+import { motion } from "framer-motion";
 import { formatBRL } from "../utils/whatsapp";
 
 /**
@@ -27,10 +28,17 @@ export default function ProductCard({ product, onSelect, index = 0 }) {
     : product.basePrice;
 
   return (
-    <button
+    <motion.button
       onClick={() => onSelect(product)}
-      style={{ animationDelay: `${Math.min(index * 70, 420)}ms` }}
-      className="press group flex animate-fade-up flex-col overflow-hidden rounded-[1.6rem] border border-white/[0.06] bg-gradient-to-b from-ink-800/80 to-ink-900 text-left shadow-card transition-all duration-300 ease-ios hover:-translate-y-1 hover:border-brand-500/25 hover:shadow-lift"
+      initial={{ opacity: 0, y: 24 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-60px" }}
+      transition={{
+        duration: 0.55,
+        ease: [0.22, 1, 0.36, 1],
+        delay: (index % 4) * 0.06,
+      }}
+      className="press group flex flex-col overflow-hidden rounded-[1.6rem] border border-white/[0.06] bg-gradient-to-b from-ink-800/80 to-ink-900 text-left shadow-card transition-shadow duration-300 ease-ios hover:border-brand-500/25 hover:shadow-lift"
     >
       {/* Palco do produto: spotlight + emoji com glow colorido */}
       <div className="relative flex h-32 items-center justify-center overflow-hidden md:h-40">
@@ -80,6 +88,6 @@ export default function ProductCard({ product, onSelect, index = 0 }) {
           </span>
         </div>
       </div>
-    </button>
+    </motion.button>
   );
 }
