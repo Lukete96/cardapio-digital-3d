@@ -15,3 +15,7 @@ dist/
 .env
 .env.local
 .env.*.local
+
+# artefatos de verificacao visual local
+verify-shots/
+verify-visual.mjs

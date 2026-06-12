@@ -32,7 +32,7 @@ export default function SceneCanvas({ progress, scrollY, onReady }) {
   return (
     <Canvas
       style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none" }}
-      camera={{ position: [0, 0.7, 4.6], fov: 35 }}
+      camera={{ position: [0, 0.35, 4.6], fov: 35 }}
       dpr={[1, 2]}
       frameloop="demand"
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
