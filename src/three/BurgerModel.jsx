@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useGLTF } from "@react-three/drei";
+import { useGLTF, ContactShadows } from "@react-three/drei";
 import {
   clamp01,
   easeOutBounce,
@@ -86,12 +86,12 @@ export function buildLayers(root) {
   // node.position vive no espaço local do root (que está escalado).
   layers.forEach((l, i) => {
     l.exploded = l.rest.clone();
-    l.exploded.y += (0.9 + i * 0.55) / baseScale;
+    l.exploded.y += (0.6 + i * 0.32) / baseScale;
     l.exploded.x += ((i % 2 === 0 ? -1 : 1) * 0.35) / baseScale;
     l.tilt = (i % 2 === 0 ? 1 : -1) * 0.35;
   });
 
-  return { layers, baseScale, basePos };
+  return { layers, baseScale, basePos, normW: size.x * baseScale };
 }
 
 export default function BurgerModel({ progress, scrollY, onReady }) {
@@ -99,8 +99,10 @@ export default function BurgerModel({ progress, scrollY, onReady }) {
   const spinRef = useRef(0);
   const prevFadeRef = useRef(1);
   const readyFiredRef = useRef(false);
+  const fitRef = useRef();
+  const fitValue = useRef(1);
 
-  const { layers, baseScale, basePos, meshes } = useMemo(() => {
+  const { layers, baseScale, basePos, normW, meshes } = useMemo(() => {
     const built = buildLayers(scene);
     const meshes = [];
     scene.traverse((o) => {
@@ -114,9 +116,6 @@ export default function BurgerModel({ progress, scrollY, onReady }) {
 
   /* < 3 camadas detectadas = Plano B: o hambúrguer inteiro cai e quica */
   const singlePiece = layers.length < 3;
-
-  // mundo -> espaço local do root (baseScale é estável entre frames)
-  const w = (v) => v / baseScale;
 
   // garante um primeiro frame mesmo sem scroll (frameloop="demand")
   const invalidate = useThree((s) => s.invalidate);
@@ -139,20 +138,27 @@ export default function BurgerModel({ progress, scrollY, onReady }) {
     const scatter = easeOutCubic(clamp01(drift));
     const parallax = Math.max(0, drift - 1); // deriva contínua após dispersar
 
-    // telas estreitas: aproxima os destinos laterais para continuarem visíveis
-    const ax = Math.min(1, Math.max(0.45, state.viewport.aspect / 1.8));
+    // enquadramento responsivo: o hambúrguer ocupa no máx. 80% da largura
+    // e 62% da altura visíveis, em qualquer aspect ratio
+    const vp = state.viewport;
+    const fit = Math.min(1, (vp.width * 0.8) / normW, (vp.height * 0.62) / 2.2);
+    fitValue.current = fit;
+    if (fitRef.current) fitRef.current.scale.setScalar(fit);
+
+    // fração da meia-largura visível: SCATTER x≈±3 leva à borda da tela
+    const ex = vp.width / 5.2;
+
+    // mundo -> espaço local do root dentro do grupo de fit
+    const wf = (v) => v / (baseScale * fit);
 
     if (singlePiece) {
       const drop = easeOutBounce(layerProgress(p, 0, 1));
       const sc = SCATTER[0];
       scene.position.set(
-        basePos.x + sc[0] * ax * scatter,
+        basePos.x + (sc[0] * ex * scatter) / fit,
         basePos.y +
-          lerp(3.4, 0, drop) +
-          Math.sin(t * 0.7) * 0.06 * (1 - drop) +
-          sc[1] * scatter -
-          parallax * 0.25,
-        basePos.z + sc[2] * scatter
+          (lerp(3.4, 0, drop) + Math.sin(t * 0.7) * 0.06 * (1 - drop) + sc[1] * scatter - parallax * 0.25) / fit,
+        basePos.z + (sc[2] * scatter) / fit
       );
       spinRef.current = (spinRef.current + delta * (0.5 * (1 - drop) + 0.25 * clamp01((p - 0.85) / 0.15) * (1 - scatter))) % (Math.PI * 2);
       scene.rotation.y = spinRef.current;
@@ -163,10 +169,10 @@ export default function BurgerModel({ progress, scrollY, onReady }) {
         const float = (1 - local) * 0.07; // amplitude do flutuar (some ao assentar)
         const sc = SCATTER[i % SCATTER.length];
         l.node.position.set(
-          lerp(l.exploded.x, l.rest.x, local) + w(sc[0] * ax * scatter),
+          lerp(l.exploded.x, l.rest.x, local) + wf(sc[0] * ex * scatter),
           lerp(l.exploded.y, l.rest.y, local) +
-            w(Math.sin(t * (0.7 + i * 0.17) + i * 2) * float + sc[1] * scatter - sc[1] * parallax * 0.2),
-          l.rest.z + w(sc[2] * scatter)
+            wf(Math.sin(t * (0.7 + i * 0.17) + i * 2) * float + sc[1] * scatter - sc[1] * parallax * 0.2),
+          l.rest.z + wf(sc[2] * scatter)
         );
         l.node.rotation.set(
           l.restRot.x,
@@ -191,7 +197,12 @@ export default function BurgerModel({ progress, scrollY, onReady }) {
     }
   });
 
-  return <primitive object={scene} />;
+  return (
+    <group ref={fitRef}>
+      <primitive object={scene} />
+      <ContactShadows position={[0, -1.15, 0]} opacity={0.5} scale={9} blur={2.6} far={2.6} />
+    </group>
+  );
 }
 
 useGLTF.preload(MODEL_URL);

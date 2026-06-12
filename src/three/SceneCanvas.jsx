@@ -1,6 +1,5 @@
 import { Suspense, useEffect } from "react";
 import { Canvas, useThree } from "@react-three/fiber";
-import { ContactShadows } from "@react-three/drei";
 import BurgerModel from "./BurgerModel";
 
 /* Renderização sob demanda: desenha quando o scroll muda e, enquanto a
@@ -46,7 +45,6 @@ export default function SceneCanvas({ progress, scrollY, onReady }) {
 
       <Suspense fallback={null}>
         <BurgerModel progress={progress} scrollY={scrollY} onReady={onReady} />
-        <ContactShadows position={[0, -1.2, 0]} opacity={0.5} scale={9} blur={2.6} far={2.6} />
       </Suspense>
 
       <Invalidator progress={progress} scrollY={scrollY} />
