@@ -43,6 +43,14 @@ describe("easeOutBounce", () => {
   it("primeira parábola: t=0.2 -> 7.5625*0.04", () => {
     expect(easeOutBounce(0.2)).toBeCloseTo(0.3025, 6);
   });
+  it("segunda parábola: t=0.5", () => {
+    // t' = 0.5 - 1.5/2.75 = -0.045454...; 7.5625*t'^2 + 0.75 = 0.765625
+    expect(easeOutBounce(0.5)).toBeCloseTo(0.765625, 6);
+  });
+  it("terceira parábola: t=0.8", () => {
+    // t' = 0.8 - 2.25/2.75 = -0.018181...; 7.5625*t'^2 + 0.9375 = 0.94
+    expect(easeOutBounce(0.8)).toBeCloseTo(0.94, 6);
+  });
 });
 
 describe("layerProgress", () => {

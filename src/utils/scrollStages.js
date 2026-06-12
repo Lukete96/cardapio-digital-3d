@@ -7,6 +7,7 @@ export function clamp01(v) {
   return Math.min(1, Math.max(0, v));
 }
 
+/** Interpolação linear; t fora de 0..1 extrapola além dos extremos (intencional). */
 export function lerp(a, b, t) {
   return a + (b - a) * t;
 }
@@ -40,6 +41,7 @@ export function layerProgress(progress, index, count, windowSize = 0.55) {
 /**
  * Opacidade trapezoidal para textos de estágio:
  * fade-in em [start, start+fade], platô 1, fade-out em [end-fade, end].
+ * Precondição: fade ≤ (end - start) / 2, senão o platô nunca chega a 1.
  */
 export function stageOpacity(progress, start, end, fade = 0.08) {
   if (progress <= start || progress >= end) return 0;
