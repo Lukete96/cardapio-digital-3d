@@ -263,3 +263,12 @@ export const PRODUCTS = [
     popular: true,
   },
 ];
+
+/* Crédito do modelo 3D do hero — exibido no rodapé.
+   Deixe `name` vazio ("") para ocultar a linha de crédito. */
+export const MODEL_CREDIT = {
+  name: "Burger Cheese Double",
+  author: "Kenney (kenney.nl)",
+  license: "CC0 1.0 Universal",
+  url: "https://kenney.nl/assets/food-kit",
+};
