@@ -36,7 +36,8 @@ export default function ProductCard({ product, onSelect, index = 0 }) {
       transition={{
         duration: 0.55,
         ease: [0.22, 1, 0.36, 1],
-        delay: (index % 4) * 0.06,
+        // alterna por coluna: coerente no grid 2-col (mobile) e sutil nos maiores
+        delay: (index % 2) * 0.07,
       }}
       className="press group flex flex-col overflow-hidden rounded-[1.6rem] border border-white/[0.06] bg-gradient-to-b from-ink-800/80 to-ink-900 text-left shadow-card transition-shadow duration-300 ease-ios hover:border-brand-500/25 hover:shadow-lift"
     >

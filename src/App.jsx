@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { MotionConfig } from "framer-motion";
 import { CartProvider } from "./context/CartContext";
 import { PRODUCTS } from "./data/menu";
 import Scene from "./components/Scene";
@@ -15,9 +16,11 @@ import Toast from "./components/Toast";
 
 export default function App() {
   return (
-    <CartProvider>
-      <Shell />
-    </CartProvider>
+    <MotionConfig reducedMotion="user">
+      <CartProvider>
+        <Shell />
+      </CartProvider>
+    </MotionConfig>
   );
 }
 
