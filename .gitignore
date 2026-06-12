@@ -1,0 +1,12 @@
+# Dependências
+node_modules/
+
+# Build
+dist/
+
+# Vercel
+.vercel/
+
+# Logs e caches
+*.log
+.DS_Store
