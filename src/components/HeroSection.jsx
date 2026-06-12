@@ -1,9 +1,23 @@
-import { useRef } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 import { STORE, HERO_STAGES } from "../data/menu";
 import { stageOpacity, stageIn } from "../utils/scrollStages";
 import HeroFallback from "./HeroFallback";
+import ThreeErrorBoundary from "../three/ThreeErrorBoundary";
+
+/* O mundo 3D inteiro (three + fiber + drei + GLB) só baixa depois que o
+   cardápio já está utilizável — carregamento progressivo */
+const SceneCanvas = lazy(() => import("../three/SceneCanvas"));
+
+function supportsWebGL() {
+  try {
+    const canvas = document.createElement("canvas");
+    return !!(canvas.getContext("webgl2") || canvas.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}
 
 function scrollToMenu() {
   document.getElementById("cardapio")?.scrollIntoView({ behavior: "smooth" });
@@ -45,7 +59,11 @@ function CtaButton() {
 export default function HeroSection() {
   const trackRef = useRef(null);
   const prefersReduced = useReducedMotion();
-  const { scrollYProgress } = useScroll({
+  const [ready, setReady] = useState(false);
+  const [webgl] = useState(supportsWebGL);
+  const show3D = webgl && !prefersReduced;
+
+  const { scrollYProgress, scrollY } = useScroll({
     target: trackRef,
     offset: ["start start", "end end"],
   });
@@ -72,9 +90,27 @@ export default function HeroSection() {
   return (
     <section ref={trackRef} aria-label="Apresentação" className="relative h-[300vh]">
       <div className="sticky top-0 h-svh overflow-hidden">
-        <div className="pointer-events-none absolute inset-0">
+        {/* Fallback estático: cobre o canvas até o 3D ficar pronto;
+            permanece para sempre se não houver WebGL */}
+        <motion.div
+          className="pointer-events-none absolute inset-0 z-[1]"
+          animate={{ opacity: ready ? 0 : 1 }}
+          transition={{ duration: 0.8, ease: "easeOut" }}
+        >
           <HeroFallback />
-        </div>
+        </motion.div>
+
+        {show3D && (
+          <ThreeErrorBoundary>
+            <Suspense fallback={null}>
+              <SceneCanvas
+                progress={scrollYProgress}
+                scrollY={scrollY}
+                onReady={() => setReady(true)}
+              />
+            </Suspense>
+          </ThreeErrorBoundary>
+        )}
 
         {/* Textos por cima do palco (e do canvas 3D, quando existir) */}
         <div className="pointer-events-none relative z-10 h-full">

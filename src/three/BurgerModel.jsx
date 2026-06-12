@@ -1,0 +1,165 @@
+import { useEffect, useMemo, useRef } from "react";
+import * as THREE from "three";
+import { useFrame } from "@react-three/fiber";
+import { useGLTF } from "@react-three/drei";
+import {
+  clamp01,
+  easeOutBounce,
+  easeOutCubic,
+  layerProgress,
+  lerp,
+} from "../utils/scrollStages";
+
+const MODEL_URL = "/models/burger.glb";
+
+/* Destinos da dispersão decorativa pós-montagem (x, y, z, rotZ em
+   unidades de mundo) — ciclam por índice de camada */
+const SCATTER = [
+  [-2.6, 1.1, -1.2, 0.5],
+  [2.8, -0.4, -1.6, -0.45],
+  [-2.2, -1.0, -0.8, 0.3],
+  [2.4, 1.4, -1.0, -0.6],
+  [-3.0, 0.2, -1.8, 0.4],
+  [2.0, 0.6, -0.6, -0.3],
+];
+
+function containsMesh(node) {
+  let found = false;
+  node.traverse((o) => {
+    if (o.isMesh) found = true;
+  });
+  return found;
+}
+
+/**
+ * Normaliza o modelo (altura ~2.2, centrado na origem) e extrai as
+ * camadas de ingrediente ordenadas de baixo para cima.
+ * Funciona com qualquer GLB: os nós são detectados pela estrutura.
+ */
+export function buildLayers(root) {
+  root.updateMatrixWorld(true);
+  const bbox = new THREE.Box3().setFromObject(root);
+  const size = bbox.getSize(new THREE.Vector3());
+  const center = bbox.getCenter(new THREE.Vector3());
+  const baseScale = 2.2 / (size.y || 1);
+  root.scale.setScalar(baseScale);
+  root.position.set(-center.x * baseScale, -center.y * baseScale, -center.z * baseScale);
+  root.updateMatrixWorld(true);
+  const basePos = root.position.clone();
+
+  let nodes = root.children.filter(containsMesh);
+  if (nodes.length === 1) {
+    // alguns GLB têm um único wrapper; tenta um nível abaixo
+    const inner = nodes[0].children.filter(containsMesh);
+    if (inner.length > 1) nodes = inner;
+  }
+
+  const tmp = new THREE.Box3();
+  const layers = nodes.map((node) => {
+    tmp.setFromObject(node);
+    return {
+      node,
+      worldY: (tmp.min.y + tmp.max.y) / 2,
+      rest: node.position.clone(),
+      restRot: node.rotation.clone(),
+    };
+  });
+  layers.sort((a, b) => a.worldY - b.worldY);
+
+  // posições "explodidas": cada camada flutua mais alto que a anterior,
+  // alternando o lado. Offsets de mundo divididos por baseScale porque
+  // node.position vive no espaço local do root (que está escalado).
+  layers.forEach((l, i) => {
+    l.exploded = l.rest.clone();
+    l.exploded.y += (0.9 + i * 0.55) / baseScale;
+    l.exploded.x += ((i % 2 === 0 ? -1 : 1) * 0.35) / baseScale;
+    l.tilt = (i % 2 === 0 ? 1 : -1) * 0.35;
+  });
+
+  return { layers, baseScale, basePos };
+}
+
+export default function BurgerModel({ progress, scrollY, onReady }) {
+  const { scene } = useGLTF(MODEL_URL);
+  const spinRef = useRef(0);
+
+  const { layers, baseScale, basePos } = useMemo(() => {
+    scene.traverse((o) => {
+      if (o.isMesh && o.material) {
+        o.material.transparent = true; // permite esmaecer na fase decorativa
+      }
+    });
+    return buildLayers(scene);
+  }, [scene]);
+
+  /* < 3 camadas detectadas = Plano B: o hambúrguer inteiro cai e quica */
+  const singlePiece = layers.length < 3;
+
+  useEffect(() => {
+    onReady?.();
+  }, [onReady]);
+
+  useFrame((state, delta) => {
+    const t = state.clock.elapsedTime;
+    const p = progress.get();
+    const vh = window.innerHeight || 800;
+
+    // dispersão decorativa: começa quando o sticky do hero solta (2*vh)
+    const drift = (scrollY.get() - vh * 2) / 900;
+    const scatter = easeOutCubic(clamp01(drift));
+    const parallax = Math.max(0, drift - 1); // deriva contínua após dispersar
+
+    // telas estreitas: aproxima os destinos laterais para continuarem visíveis
+    const ax = Math.min(1, Math.max(0.45, state.viewport.aspect / 1.8));
+    const w = (v) => v / baseScale; // mundo -> espaço local do root
+
+    if (singlePiece) {
+      const drop = easeOutBounce(layerProgress(p, 0, 1));
+      const sc = SCATTER[0];
+      scene.position.set(
+        basePos.x + sc[0] * ax * scatter,
+        basePos.y +
+          lerp(3.4, 0, drop) +
+          Math.sin(t * 0.7) * 0.06 * (1 - drop) +
+          sc[1] * scatter -
+          parallax * 0.25,
+        basePos.z + sc[2] * scatter
+      );
+      spinRef.current += delta * (0.5 * (1 - drop) + 0.25 * clamp01((p - 0.85) / 0.15) * (1 - scatter));
+      scene.rotation.y = spinRef.current;
+      scene.scale.setScalar(baseScale * (1 - 0.4 * scatter));
+    } else {
+      layers.forEach((l, i) => {
+        const local = easeOutCubic(layerProgress(p, i, layers.length));
+        const float = (1 - local) * 0.07; // amplitude do flutuar (some ao assentar)
+        const sc = SCATTER[i % SCATTER.length];
+        l.node.position.set(
+          lerp(l.exploded.x, l.rest.x, local) + w(sc[0] * ax * scatter),
+          lerp(l.exploded.y, l.rest.y, local) +
+            w(Math.sin(t * (0.7 + i * 0.17) + i * 2) * float + sc[1] * scatter - sc[1] * parallax * 0.2),
+          l.rest.z + w(sc[2] * scatter)
+        );
+        l.node.rotation.set(
+          l.restRot.x,
+          l.restRot.y + (1 - local) * 0.25 * Math.sin(t * 0.4 + i),
+          l.restRot.z + l.tilt * (1 - local) + sc[3] * scatter
+        );
+      });
+
+      // vitrine: hambúrguer montado gira devagar até começar a dispersar
+      const spinAmount = clamp01((p - 0.9) / 0.1) * (1 - scatter);
+      spinRef.current += delta * 0.25 * spinAmount;
+      scene.rotation.y = spinRef.current;
+    }
+
+    // esmaece na fase decorativa para não competir com o cardápio
+    const fade = 1 - 0.55 * scatter;
+    scene.traverse((o) => {
+      if (o.isMesh && o.material) o.material.opacity = fade;
+    });
+  });
+
+  return <primitive object={scene} />;
+}
+
+useGLTF.preload(MODEL_URL);
