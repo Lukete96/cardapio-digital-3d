@@ -1,18 +1,12 @@
 /**
  * ============================================================
  *  SCENE — Atmosfera cinematográfica do app
- *  1. Foto de burger FIXA atrás de tudo (efeito parallax:
- *     o conteúdo rola por cima, a foto não se move).
- *  2. Véu de gradiente: foto visível no hero, dissolvendo
- *     para preto conforme se desce a página.
- *  3. Brasas: fagulhas laranjas que sobem a tela em loop,
- *     como faíscas de churrasqueira.
+ *  1. Véu de gradiente fixo: brilho quente no topo, dissolvendo
+ *     para o preto da marca. (A foto fixa do projeto base saiu:
+ *     o palco visual agora é o hero 3D.)
+ *  2. Brasas: fagulhas laranjas que sobem a tela em loop.
  * ============================================================
  */
-
-// Foto dark de burger artesanal (Unsplash, alta resolução)
-const PHOTO =
-  "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=1600&q=70&auto=format&fit=crop";
 
 /* Partículas pré-definidas (determinísticas) — left, tamanho,
    duração, atraso, deriva horizontal e opacidade máxima */
@@ -34,29 +28,18 @@ const EMBERS = [
 export default function Scene() {
   return (
     <>
-      {/* Foto fixa + véu de gradiente (z-negativo: atrás de todo o conteúdo) */}
-      <div
-        aria-hidden
-        className="fixed inset-0 -z-10 bg-cover bg-center"
-        style={{ backgroundImage: `url(${PHOTO})` }}
-      />
       <div
         aria-hidden
         className="fixed inset-0 -z-10"
         style={{
           background: `
-            radial-gradient(ellipse 80% 50% at 50% -12%, rgba(255,107,26,0.18), transparent 60%),
-            linear-gradient(180deg,
-              rgba(10,8,7,0.60) 0%,
-              rgba(10,8,7,0.78) 30%,
-              rgba(10,8,7,0.92) 55%,
-              rgba(10,8,7,0.985) 80%,
-              #0A0807 100%)
+            radial-gradient(ellipse 80% 50% at 50% -12%, rgba(255,107,26,0.16), transparent 60%),
+            #0A0807
           `,
         }}
       />
 
-      {/* Brasas subindo — pointer-events none, acima do conteúdo, abaixo de nav/sheets */}
+      {/* Brasas subindo — acima do canvas 3D (z-0), abaixo de nav/sheets */}
       <div aria-hidden className="ember-field pointer-events-none fixed inset-0 z-[5] overflow-hidden">
         {EMBERS.map((e, i) => (
           <span

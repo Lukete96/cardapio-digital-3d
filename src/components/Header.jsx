@@ -1,35 +1,16 @@
-import { Search, Clock, Bike, Flame } from "lucide-react";
+import { Search, Clock, Bike } from "lucide-react";
 import { STORE } from "../data/menu";
 import { formatBRL } from "../utils/whatsapp";
 
 export default function Header({ search, onSearch }) {
   return (
-    <header className="relative overflow-hidden">
-      {/* Brasas ambiente flutuando atrás do hero */}
+    <header id="cardapio" className="relative scroll-mt-2 overflow-hidden">
+      {/* Brasa ambiente atrás do cabeçalho */}
       <div className="pointer-events-none absolute -top-32 left-1/2 h-80 w-[130%] -translate-x-1/2 animate-ember-drift rounded-full bg-brand-500/15 blur-3xl" />
-      <div className="pointer-events-none absolute -top-10 right-[-20%] h-48 w-64 rounded-full bg-gold-400/[0.07] blur-3xl" />
 
-      <div className="relative mx-auto max-w-5xl px-5 pb-6 pt-12 md:pb-10 md:pt-20">
-        {/* Marca — centralizada no desktop, estilo landing */}
-        <div className="flex items-center gap-4 animate-fade-up md:flex-col md:gap-5 md:text-center">
-          <div className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-[1.4rem] bg-gradient-to-b from-brand-400 via-brand-500 to-brand-600 shadow-glow md:h-20 md:w-20">
-            {/* brilho interno no topo do tile, efeito de luz física */}
-            <div className="absolute inset-0 rounded-[1.4rem] bg-gradient-to-b from-white/30 via-transparent to-transparent opacity-60" />
-            <Flame size={30} strokeWidth={2.2} className="relative text-white drop-shadow md:hidden" fill="rgba(255,255,255,0.25)" />
-            <Flame size={38} strokeWidth={2.2} className="relative hidden text-white drop-shadow md:block" fill="rgba(255,255,255,0.25)" />
-          </div>
-          <div>
-            <h1 className="font-display text-[2.1rem] font-semibold leading-none tracking-tight md:text-6xl">
-              {STORE.name}
-            </h1>
-            <p className="mt-1.5 max-w-[16rem] text-[13px] leading-snug text-ink-300 md:mx-auto md:mt-3 md:max-w-md md:text-base md:font-light">
-              {STORE.tagline}
-            </p>
-          </div>
-        </div>
-
+      <div className="relative mx-auto max-w-5xl px-5 pb-6 pt-10 md:pb-8 md:pt-14">
         {/* Badges de status */}
-        <div className="mt-5 flex flex-wrap items-center gap-2 text-xs animate-fade-up md:mt-6 md:justify-center" style={{ animationDelay: "80ms" }}>
+        <div className="flex flex-wrap items-center gap-2 text-xs animate-fade-up md:justify-center">
           <span
             className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-medium tracking-wide ${
               STORE.isOpen
@@ -50,8 +31,8 @@ export default function Header({ search, onSearch }) {
 
         {/* Busca */}
         <div
-          className="hairline glass mt-6 flex items-center gap-3 rounded-2xl px-4 py-4 backdrop-blur-xl transition-all duration-300 focus-within:border-brand-500/40 focus-within:shadow-glow-sm animate-fade-up md:mx-auto md:mt-8 md:max-w-xl"
-          style={{ animationDelay: "160ms" }}
+          className="hairline glass mt-5 flex items-center gap-3 rounded-2xl px-4 py-4 backdrop-blur-xl transition-all duration-300 focus-within:border-brand-500/40 focus-within:shadow-glow-sm animate-fade-up md:mx-auto md:mt-7 md:max-w-xl"
+          style={{ animationDelay: "80ms" }}
         >
           <Search size={18} className="ml-1 shrink-0 text-ink-400" />
           <input

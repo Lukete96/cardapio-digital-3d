@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { CartProvider } from "./context/CartContext";
 import { PRODUCTS } from "./data/menu";
 import Scene from "./components/Scene";
+import HeroSection from "./components/HeroSection";
 import Header from "./components/Header";
 import CategoryNav from "./components/CategoryNav";
 import Menu from "./components/Menu";
@@ -65,6 +66,7 @@ function Shell() {
   return (
     <div className="min-h-dvh text-stone-100">
       <Scene />
+      <HeroSection />
       <Header search={search} onSearch={setSearch} />
       <CategoryNav active={category} onSelect={setCategory} />
       <Menu products={filteredProducts} onSelect={openProduct} />

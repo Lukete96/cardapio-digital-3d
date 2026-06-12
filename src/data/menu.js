@@ -272,3 +272,23 @@ export const MODEL_CREDIT = {
   license: "CC0 1.0 Universal",
   url: "https://kenney.nl/assets/food-kit",
 };
+
+/* Estágios de texto do hero 3D — `at` é a janela [início, fim] do scroll (0..1).
+   Edite livremente para outro restaurante (white-label). */
+export const HERO_STAGES = [
+  {
+    at: [0.05, 0.3],
+    title: "Pão brioche artesanal",
+    sub: "Selado na manteiga, dourado na chapa",
+  },
+  {
+    at: [0.32, 0.56],
+    title: "Blend 180g na brasa",
+    sub: "Carne selecionada no ponto perfeito",
+  },
+  {
+    at: [0.58, 0.78],
+    title: "Queijo derretido na hora",
+    sub: "Cheddar inglês escorrendo pelas bordas",
+  },
+];
