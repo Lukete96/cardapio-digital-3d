@@ -10,9 +10,9 @@ function scrollToMenu() {
 }
 
 /* Texto que entra e sai numa janela do percurso de scroll */
-function Stage({ progress, start, end, className, children }) {
-  const opacity = useTransform(progress, (p) => stageOpacity(p, start, end));
-  const y = useTransform(progress, (p) => (1 - stageOpacity(p, start, end)) * 28);
+function Stage({ progress, start, end, fade = 0.08, className, children }) {
+  const opacity = useTransform(progress, (p) => stageOpacity(p, start, end, fade));
+  const y = useTransform(opacity, (o) => (1 - o) * 28);
   return (
     <motion.div style={{ opacity, y }} className={className}>
       {children}
@@ -21,9 +21,9 @@ function Stage({ progress, start, end, className, children }) {
 }
 
 /* Estágio final: só entra, não sai */
-function FinalStage({ progress, className, children }) {
-  const opacity = useTransform(progress, (p) => stageIn(p, 0.8, 0.12));
-  const y = useTransform(progress, (p) => (1 - stageIn(p, 0.8, 0.12)) * 28);
+function FinalStage({ progress, start, fade = 0.12, className, children }) {
+  const opacity = useTransform(progress, (p) => stageIn(p, start, fade));
+  const y = useTransform(opacity, (o) => (1 - o) * 28);
   return (
     <motion.div style={{ opacity, y }} className={className}>
       {children}
@@ -37,7 +37,7 @@ function CtaButton() {
       onClick={scrollToMenu}
       className="press pointer-events-auto mt-2 flex items-center gap-2 rounded-full bg-gradient-to-b from-brand-400 to-brand-600 px-7 py-3.5 font-semibold text-white shadow-glow"
     >
-      Ver cardápio <ChevronDown size={18} />
+      Ver cardápio <ChevronDown size={18} aria-hidden="true" />
     </button>
   );
 }
@@ -50,10 +50,13 @@ export default function HeroSection() {
     offset: ["start start", "end end"],
   });
 
+  // o estágio final entra logo após o último estágio de texto terminar
+  const finalStart = HERO_STAGES[HERO_STAGES.length - 1].at[1] + 0.02;
+
   /* Acessibilidade: sem scroll-telling para quem prefere menos movimento */
   if (prefersReduced) {
     return (
-      <section className="relative h-svh">
+      <section aria-label="Apresentação" className="relative h-svh">
         <HeroFallback />
         <div className="relative z-10 flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
           <h1 className="font-display text-5xl font-semibold tracking-tight md:text-7xl">
@@ -67,8 +70,8 @@ export default function HeroSection() {
   }
 
   return (
-    <section ref={trackRef} className="relative h-[300vh]">
-      <div className="sticky top-0 h-screen overflow-hidden">
+    <section ref={trackRef} aria-label="Apresentação" className="relative h-[300vh]">
+      <div className="sticky top-0 h-svh overflow-hidden">
         <div className="pointer-events-none absolute inset-0">
           <HeroFallback />
         </div>
@@ -79,12 +82,13 @@ export default function HeroSection() {
             progress={scrollYProgress}
             start={-0.01}
             end={0.08}
+            fade={0.03}
             className="absolute inset-x-0 bottom-10 flex flex-col items-center gap-1.5 text-ink-300"
           >
             <span className="text-xs font-light uppercase tracking-[0.2em]">
               Role para montar
             </span>
-            <ChevronDown size={18} className="animate-bounce text-brand-400" />
+            <ChevronDown size={18} aria-hidden="true" className="animate-bounce text-brand-400" />
           </Stage>
 
           {HERO_STAGES.map((s, i) => (
@@ -106,6 +110,7 @@ export default function HeroSection() {
 
           <FinalStage
             progress={scrollYProgress}
+            start={finalStart}
             className="absolute inset-x-0 bottom-[10%] flex flex-col items-center gap-3 px-6 text-center"
           >
             <h1 className="font-display text-4xl font-semibold tracking-tight md:text-6xl">
