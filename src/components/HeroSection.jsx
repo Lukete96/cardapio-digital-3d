@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useRef, useState } from "react";
 import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 import { STORE, HERO_STAGES } from "../data/menu";
@@ -63,6 +63,8 @@ export default function HeroSection() {
   const [webgl] = useState(supportsWebGL);
   const show3D = webgl && !prefersReduced;
 
+  const handleReady = useCallback(() => setReady(true), []);
+
   const { scrollYProgress, scrollY } = useScroll({
     target: trackRef,
     offset: ["start start", "end end"],
@@ -106,7 +108,7 @@ export default function HeroSection() {
               <SceneCanvas
                 progress={scrollYProgress}
                 scrollY={scrollY}
-                onReady={() => setReady(true)}
+                onReady={handleReady}
               />
             </Suspense>
           </ThreeErrorBoundary>

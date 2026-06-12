@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import {
   clamp01,
@@ -37,7 +37,13 @@ function containsMesh(node) {
  * Funciona com qualquer GLB: os nós são detectados pela estrutura.
  */
 export function buildLayers(root) {
+  // Idempotência: useMemo pode rodar 2x no StrictMode sobre a MESMA cena
+  // cacheada pelo useGLTF — zera a normalização antes de medir.
+  root.scale.set(1, 1, 1);
+  root.position.set(0, 0, 0);
+  root.rotation.set(0, 0, 0);
   root.updateMatrixWorld(true);
+
   const bbox = new THREE.Box3().setFromObject(root);
   const size = bbox.getSize(new THREE.Vector3());
   const center = bbox.getCenter(new THREE.Vector3());
@@ -56,12 +62,21 @@ export function buildLayers(root) {
 
   const tmp = new THREE.Box3();
   const layers = nodes.map((node) => {
+    // memoriza o estado original do nó na primeira passada (StrictMode-safe)
+    if (!node.userData.restSaved) {
+      node.userData.restSaved = true;
+      node.userData.rest = node.position.clone();
+      node.userData.restRot = node.rotation.clone();
+    } else {
+      node.position.copy(node.userData.rest);
+      node.rotation.copy(node.userData.restRot);
+    }
     tmp.setFromObject(node);
     return {
       node,
       worldY: (tmp.min.y + tmp.max.y) / 2,
-      rest: node.position.clone(),
-      restRot: node.rotation.clone(),
+      rest: node.userData.rest.clone(),
+      restRot: node.userData.restRot.clone(),
     };
   });
   layers.sort((a, b) => a.worldY - b.worldY);
@@ -82,24 +97,39 @@ export function buildLayers(root) {
 export default function BurgerModel({ progress, scrollY, onReady }) {
   const { scene } = useGLTF(MODEL_URL);
   const spinRef = useRef(0);
+  const prevFadeRef = useRef(1);
+  const readyFiredRef = useRef(false);
 
-  const { layers, baseScale, basePos } = useMemo(() => {
+  const { layers, baseScale, basePos, meshes } = useMemo(() => {
+    const built = buildLayers(scene);
+    const meshes = [];
     scene.traverse((o) => {
       if (o.isMesh && o.material) {
         o.material.transparent = true; // permite esmaecer na fase decorativa
+        meshes.push(o);
       }
     });
-    return buildLayers(scene);
+    return { ...built, meshes };
   }, [scene]);
 
   /* < 3 camadas detectadas = Plano B: o hambúrguer inteiro cai e quica */
   const singlePiece = layers.length < 3;
 
+  // mundo -> espaço local do root (baseScale é estável entre frames)
+  const w = (v) => v / baseScale;
+
+  // garante um primeiro frame mesmo sem scroll (frameloop="demand")
+  const invalidate = useThree((s) => s.invalidate);
   useEffect(() => {
-    onReady?.();
-  }, [onReady]);
+    invalidate();
+  }, [invalidate]);
 
   useFrame((state, delta) => {
+    if (!readyFiredRef.current) {
+      readyFiredRef.current = true;
+      onReady?.();
+    }
+
     const t = state.clock.elapsedTime;
     const p = progress.get();
     const vh = window.innerHeight || 800;
@@ -111,7 +141,6 @@ export default function BurgerModel({ progress, scrollY, onReady }) {
 
     // telas estreitas: aproxima os destinos laterais para continuarem visíveis
     const ax = Math.min(1, Math.max(0.45, state.viewport.aspect / 1.8));
-    const w = (v) => v / baseScale; // mundo -> espaço local do root
 
     if (singlePiece) {
       const drop = easeOutBounce(layerProgress(p, 0, 1));
@@ -125,7 +154,7 @@ export default function BurgerModel({ progress, scrollY, onReady }) {
           parallax * 0.25,
         basePos.z + sc[2] * scatter
       );
-      spinRef.current += delta * (0.5 * (1 - drop) + 0.25 * clamp01((p - 0.85) / 0.15) * (1 - scatter));
+      spinRef.current = (spinRef.current + delta * (0.5 * (1 - drop) + 0.25 * clamp01((p - 0.85) / 0.15) * (1 - scatter))) % (Math.PI * 2);
       scene.rotation.y = spinRef.current;
       scene.scale.setScalar(baseScale * (1 - 0.4 * scatter));
     } else {
@@ -148,15 +177,18 @@ export default function BurgerModel({ progress, scrollY, onReady }) {
 
       // vitrine: hambúrguer montado gira devagar até começar a dispersar
       const spinAmount = clamp01((p - 0.9) / 0.1) * (1 - scatter);
-      spinRef.current += delta * 0.25 * spinAmount;
+      spinRef.current = (spinRef.current + delta * 0.25 * spinAmount) % (Math.PI * 2);
       scene.rotation.y = spinRef.current;
     }
 
     // esmaece na fase decorativa para não competir com o cardápio
     const fade = 1 - 0.55 * scatter;
-    scene.traverse((o) => {
-      if (o.isMesh && o.material) o.material.opacity = fade;
-    });
+    if (fade !== prevFadeRef.current) {
+      prevFadeRef.current = fade;
+      meshes.forEach((o) => {
+        o.material.opacity = fade;
+      });
+    }
   });
 
   return <primitive object={scene} />;
